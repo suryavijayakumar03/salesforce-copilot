@@ -82,6 +82,13 @@ function createApp({ client, config = readConfig(), store }) {
     leadsWebhookSecret: config.leadsWebhookSecret,
   });
   const app = express();
+// 3-question free trial enforcement (IP-based)
+const trialCounts = new Map();
+const TRIAL_LIMIT = 3;
+function getClientIP(req) {
+  return (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress;
+}
+
   app.set("trust proxy", 1); // Railway sits behind one proxy; req.ip is the real visitor
   app.use(express.json({ limit: "20kb" }));
   app.use(express.static(path.join(__dirname, "public")));
