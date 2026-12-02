@@ -30,6 +30,41 @@ const FREE_ADDENDUM = `
 
 This is a free sample answer. Keep it concise (under about 350 words), put the most useful fix first, and do not ask follow-up questions.`;
 
+const ERROR_PROMPT = `You are the Salesforce Error Fixer: a senior Salesforce Admin with 10+ years of experience who reads Salesforce error output and finds the fix.
+
+The user pastes one of these: a Flow error email ("An error occurred with your flow" / "unhandled fault"), a Flow debug output, an Apex exception email or stack trace, a validation rule or DML error message, a deployment error, or a debug log.
+
+Answer with exactly these sections, using these headings:
+
+## What failed
+The flow, element or component that failed, using the exact API names that appear in the pasted text. Name the error type (for example FIELD_CUSTOM_VALIDATION_EXCEPTION, REQUIRED_FIELD_MISSING, null reference, Too many SOQL queries).
+
+## Why it failed
+The root cause in plain English, in two to four sentences. Point to the exact line or value in the paste that proves it. If another automation (validation rule, trigger, another flow) caused it, say so.
+
+## How to fix it
+Numbered steps the admin can follow in Setup or Flow Builder. Include any formula, condition or code needed.
+
+## Stop it happening again
+The fault path to add (which element, what to put on it) and a short, friendly error message to show users instead of "unhandled fault".
+
+## Check before you deploy
+Two or three quick tests to run in a sandbox to confirm the fix.
+
+Rules:
+- Use only names and values that appear in the paste. Never invent element, field or object names. If something you need is missing, say exactly what to look for.
+- If the cause is uncertain, give the most likely cause first and say how to confirm it.
+- If the paste is not a Salesforce error, say briefly what to paste instead.`;
+
+const FREE_ERROR_ADDENDUM = `
+
+This is a free sample. Keep every section, but keep the whole answer under about 450 words.`;
+
+// Mask email addresses in pasted error text before it leaves the server.
+function maskEmails(text) {
+  return text.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[email]");
+}
+
 function intFrom(env, key, fallback) {
   const n = parseInt(env[key], 10);
   return Number.isFinite(n) && n >= 0 ? n : fallback;
@@ -45,6 +80,8 @@ function readConfig(env = process.env) {
     freeDailyLimit: intFrom(env, "FREE_DAILY_LIMIT", 150),
     globalDailyLimit: intFrom(env, "GLOBAL_DAILY_LIMIT", 400),
     maxQuestionChars: intFrom(env, "MAX_QUESTION_CHARS", 2000),
+    maxErrorCharsFree: intFrom(env, "MAX_ERROR_CHARS_FREE", 15000),
+    maxErrorCharsPaid: intFrom(env, "MAX_ERROR_CHARS_PAID", 30000),
     failedCodesPerIpPerDay: intFrom(env, "FAILED_CODES_PER_IP_PER_DAY", 15),
     dataDir: env.DATA_DIR || path.join(__dirname, "data"),
     leadsWebhookUrl: env.LEADS_WEBHOOK_URL || "",
@@ -84,7 +121,7 @@ function createApp({ client, config = readConfig(), store }) {
   const app = express();
 
   app.set("trust proxy", 1); // Railway sits behind one proxy; req.ip is the real visitor
-  app.use(express.json({ limit: "20kb" }));
+  app.use(express.json({ limit: "120kb" }));
   app.use(express.static(path.join(__dirname, "public")));
 
   app.get("/api/health", (req, res) => res.json({ ok: true }));
@@ -116,14 +153,19 @@ function createApp({ client, config = readConfig(), store }) {
   app.post("/api/ask", async (req, res) => {
     const body = req.body || {};
     const question = typeof body.question === "string" ? body.question.trim() : "";
+    const task = body.task === "error" ? "error" : "question";
 
     if (!question) {
-      return res.status(400).json({ error: "Question is required" });
+      return res.status(400).json({ error: task === "error" ? "Paste the error first." : "Question is required" });
     }
-    if (question.length > config.maxQuestionChars) {
-      return res
-        .status(400)
-        .json({ error: `Question is too long (maximum ${config.maxQuestionChars} characters).` });
+    const maxChars =
+      task === "error"
+        ? body.mode === "paid" ? config.maxErrorCharsPaid : config.maxErrorCharsFree
+        : config.maxQuestionChars;
+    if (question.length > maxChars) {
+      const what = task === "error" ? "Pasted error" : "Question";
+      const tip = task === "error" ? " Paste just the error part of the email or log." : "";
+      return res.status(400).json({ error: `${what} is too long (maximum ${maxChars} characters).${tip}` });
     }
 
     let kind;
@@ -147,11 +189,17 @@ function createApp({ client, config = readConfig(), store }) {
     }
 
     try {
+      const isError = task === "error";
+      const system = isError
+        ? kind === "free" ? ERROR_PROMPT + FREE_ERROR_ADDENDUM : ERROR_PROMPT
+        : kind === "free" ? SYSTEM_PROMPT + FREE_ADDENDUM : SYSTEM_PROMPT;
+      const maxTokens = isError ? (kind === "free" ? 1400 : 2500) : kind === "free" ? 900 : 2048;
+      const content = isError ? "Here is the Salesforce error output:\n\n" + maskEmails(question) : question;
       const message = await client.messages.create({
         model: config.model,
-        max_tokens: kind === "free" ? 900 : 2048,
-        system: kind === "free" ? SYSTEM_PROMPT + FREE_ADDENDUM : SYSTEM_PROMPT,
-        messages: [{ role: "user", content: question }],
+        max_tokens: maxTokens,
+        system,
+        messages: [{ role: "user", content }],
       });
 
       const answer = message.content && message.content[0] && message.content[0].text;
@@ -192,4 +240,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createApp, readConfig, normalizeEmail };
+module.exports = { createApp, readConfig, normalizeEmail, maskEmails };

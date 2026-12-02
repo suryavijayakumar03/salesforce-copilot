@@ -271,6 +271,18 @@
     }
     #free-banner a { color: #0070d2; font-weight: 600; }
     .answer-content a { color: #0070d2; font-weight: 600; }
+
+    /* ── Ask / Fix an error switch ── */
+    .mode-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+    .mode-tab {
+      flex: 1; padding: 11px 10px; border-radius: 10px; border: 2px solid #d8e6f3;
+      background: #f5f9fd; color: #0070d2; font-weight: 600; font-size: 14px; cursor: pointer;
+    }
+    .mode-tab.active { background: linear-gradient(135deg, #00a1e0, #0070d2); color: #fff; border-color: transparent; }
+    .mode-tab .new { font-size: 10px; background: #ffb020; color: #3b2a00; border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: middle; }
+    #error-help { display: none; margin-bottom: 14px; font-size: 13px; color: #444; line-height: 1.5; }
+    #error-help .privacy { margin-top: 8px; padding: 8px 12px; background: #fff8e6; border: 1px solid #f3dfa6; border-radius: 8px; color: #6b5200; }
+    #char-count { font-size: 12px; color: #888; text-align: right; margin-top: 4px; display: none; }
   </style>
 </head>
 <body>
@@ -312,7 +324,16 @@
   <div class="container">
     <div class="card">
       <div id="free-banner"></div>
-      <div class="examples">
+      <div class="mode-tabs">
+        <button type="button" class="mode-tab active" id="mode-question" onclick="setTask('question')">💬 Ask a question</button>
+        <button type="button" class="mode-tab" id="mode-error" onclick="setTask('error')">🧯 Fix an error<span class="new">NEW</span></button>
+      </div>
+      <div id="error-help">
+        Paste a <strong>Flow error email</strong>, Apex exception, validation or deployment error, or a debug log. You'll get what failed, why, the exact fix and a fault path to add.
+        <span class="chip" style="margin-left:4px;" onclick="loadSampleError()">Try a sample error</span>
+        <div class="privacy">🔒 Nothing connects to your org. Email addresses are masked automatically and nothing you paste is stored. Remove customer names or other personal data before pasting.</div>
+      </div>
+      <div class="examples" id="examples">
         <h3>Try an example</h3>
         <div class="example-chips">
           <span class="chip" onclick="setExample(this)">Flow: auto-create Task when Opportunity → Negotiation</span>
@@ -326,6 +347,7 @@
       <textarea id="question" placeholder="Describe your Salesforce problem or ask anything...
 
 Example: Write a Flow that automatically sends an email when a Case is closed without a resolution."></textarea>
+      <div id="char-count"></div>
 
       <button onclick="askCopilot()" id="btn">
         ⚡ Ask Copilot
@@ -451,6 +473,73 @@ Example: Write a Flow that automatically sends an email when a Case is closed wi
     }
   } catch (e) {}
 
+  let task = "question";
+  const QUESTION_PLACEHOLDER = document.getElementById("question").placeholder;
+  const ERROR_PLACEHOLDER = "Paste the full error here, e.g. the whole 'An error occurred with your flow' email.";
+  const SAMPLE_ERROR = [
+    'An error occurred with your "Opportunity_Closed_Won_Handler" flow',
+    "Error element Update_Account_Status (FlowRecordUpdate).",
+    "This error occurred when the flow tried to update records: FIELD_CUSTOM_VALIDATION_EXCEPTION: Industry is required before an Account can become a Customer. You can look up ExceptionCode values in the SOAP API Developer Guide.",
+    "",
+    "Flow Details",
+    "Flow API Name: Opportunity_Closed_Won_Handler",
+    "Type: Record-Triggered Flow",
+    "Version: 4",
+    "Status: Active",
+    "",
+    "Flow Interview Details",
+    "Interview Label: Opportunity_Closed_Won_Handler 12/2/2026, 10:14 AM",
+    "",
+    "How the Interview Started",
+    "$Record = Opportunity (0065g00000XyZ12)",
+    "",
+    "DECISION: Is_Closed_Won",
+    "Outcome executed: Closed_Won",
+    "",
+    "UPDATE RECORDS: Update_Account_Status",
+    "Find all Account records where:",
+    "Id Equals {!$Record.AccountId} (0015g00000QwErT)",
+    "Update the records' field values.",
+    "Type = Customer",
+    "Result",
+    "Failed to update records that meet the filter criteria.",
+  ].join("\n");
+
+  function setTask(next) {
+    task = next === "error" ? "error" : "question";
+    const isError = task === "error";
+    document.getElementById("mode-question").classList.toggle("active", !isError);
+    document.getElementById("mode-error").classList.toggle("active", isError);
+    document.getElementById("error-help").style.display = isError ? "block" : "none";
+    document.getElementById("examples").style.display = isError ? "none" : "block";
+    document.getElementById("char-count").style.display = isError ? "block" : "none";
+    const box = document.getElementById("question");
+    box.placeholder = isError ? ERROR_PLACEHOLDER : QUESTION_PLACEHOLDER;
+    if (!isError && box.value === SAMPLE_ERROR) box.value = "";
+    box.style.minHeight = isError ? "220px" : "";
+    document.getElementById("btn").innerHTML = isError ? "🧯 Find the fix" : "⚡ Ask Copilot";
+    updateCount();
+  }
+
+  function updateCount() {
+    if (task !== "error") return;
+    const max = session && session.mode === "paid" ? 30000 : 15000;
+    const n = document.getElementById("question").value.length;
+    const el = document.getElementById("char-count");
+    el.textContent = n.toLocaleString() + " / " + max.toLocaleString() + " characters";
+    el.style.color = n > max ? "#c62828" : "#888";
+  }
+
+  function loadSampleError() {
+    document.getElementById("question").value = SAMPLE_ERROR;
+    updateCount();
+  }
+
+  document.getElementById("question").addEventListener("input", updateCount);
+  try {
+    if (new URLSearchParams(location.search).get("mode") === "error") setTask("error");
+  } catch (e) {}
+
   function setExample(el) {
     document.getElementById("question").value = el.textContent;
   }
@@ -477,7 +566,7 @@ Example: Write a Flow that automatically sends an email when a Case is closed wi
     const answerContent = document.getElementById("answerContent");
 
     btn.disabled = true;
-    btn.textContent = "⏳ Thinking...";
+    btn.textContent = task === "error" ? "⏳ Reading the error..." : "⏳ Thinking...";
     loading.classList.add("visible");
     answerCard.classList.remove("visible");
 
@@ -487,6 +576,7 @@ Example: Write a Flow that automatically sends an email when a Case is closed wi
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           question,
+          task,
           mode: session.mode,
           email: session.email,
           code: session.code,
@@ -503,7 +593,7 @@ Example: Write a Flow that automatically sends an email when a Case is closed wi
         answerContent.textContent = data.error;
         if (data.code === "free_limit_reached") {
           updateBanner(0);
-          answerContent.appendChild(document.createTextNode(" Get unlimited access: "));
+          answerContent.appendChild(document.createTextNode(" Get lifetime access: "));
           const link = document.createElement("a");
           link.href = data.buyUrl || BUY_URL;
           link.target = "_blank";
@@ -526,7 +616,7 @@ Example: Write a Flow that automatically sends an email when a Case is closed wi
 
     loading.classList.remove("visible");
     btn.disabled = false;
-    btn.innerHTML = "⚡ Ask Copilot";
+    btn.innerHTML = task === "error" ? "🧯 Find the fix" : "⚡ Ask Copilot";
   }
 
   document.getElementById("question").addEventListener("keydown", (e) => {

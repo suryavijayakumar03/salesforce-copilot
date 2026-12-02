@@ -4,7 +4,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 
-const { createApp, readConfig, normalizeEmail } = require("../server");
+const { createApp, readConfig, normalizeEmail, maskEmails } = require("../server");
 const { UsageStore } = require("../lib/usage-store");
 
 function makeClient({ fail = false } = {}) {
@@ -254,4 +254,34 @@ test("default free sample is 10 questions per email and buy link is Gumroad", ()
   assert.equal(c.freePerEmail, 10);
   assert.equal(c.freePerIpPerDay, 10);
   assert.ok(c.buyUrl.includes("gumroad.com"));
+});
+
+test("error fixer accepts long pastes, uses the fixer prompt and masks emails", async () => {
+  const t = await start();
+  const paste = "Flow Interview failed. Element Update_Owner. Sent to jane.doe@acme.com. " + "x".repeat(5000);
+  const r = await t.post("/api/ask", { question: paste, task: "error", mode: "free", email: "a@b.co" });
+  assert.equal(r.status, 200);
+  const call = t.client.calls[0];
+  assert.match(call.system, /Salesforce Error Fixer/);
+  assert.equal(call.max_tokens, 1400);
+  assert.ok(!call.messages[0].content.includes("jane.doe@acme.com"));
+  assert.ok(call.messages[0].content.includes("[email]"));
+  assert.equal(r.body.freeRemaining, 9);
+  t.close();
+});
+
+test("error fixer has its own size limits and normal questions keep theirs", async () => {
+  const t = await start({ maxErrorCharsFree: 100, maxErrorCharsPaid: 200, maxQuestionChars: 50 });
+  const free = await t.post("/api/ask", { question: "x".repeat(101), task: "error", mode: "free", email: "a@b.co" });
+  assert.equal(free.status, 400);
+  const paid = await t.post("/api/ask", { question: "x".repeat(150), task: "error", mode: "paid", code: "correct-horse-battery" });
+  assert.equal(paid.status, 200);
+  assert.equal(t.client.calls[0].max_tokens, 2500);
+  const q = await t.post("/api/ask", { question: "x".repeat(60), mode: "free", email: "a@b.co" });
+  assert.equal(q.status, 400);
+  t.close();
+});
+
+test("maskEmails hides addresses only", () => {
+  assert.equal(maskEmails("Owner: a.b@x.io, Id 0015g00000ABC"), "Owner: [email], Id 0015g00000ABC");
 });
