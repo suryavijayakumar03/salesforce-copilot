@@ -42,14 +42,14 @@ function readConfig(env = process.env) {
     freePerEmail: intFrom(env, "FREE_QUESTIONS_PER_EMAIL", 3),
     freePerIpPerDay: intFrom(env, "FREE_PER_IP_PER_DAY", 5),
     paidPerIpPerDay: intFrom(env, "PAID_PER_IP_PER_DAY", 30),
-    freeDailyLimit: intFrom(env, "FREE_DAILY_LIMIT", 20),
-    globalDailyLimit: intFrom(env, "GLOBAL_DAILY_LIMIT", 60),
+    freeDailyLimit: intFrom(env, "FREE_DAILY_LIMIT", 100),
+    globalDailyLimit: intFrom(env, "GLOBAL_DAILY_LIMIT", 300),
     maxQuestionChars: intFrom(env, "MAX_QUESTION_CHARS", 2000),
     failedCodesPerIpPerDay: intFrom(env, "FAILED_CODES_PER_IP_PER_DAY", 15),
     dataDir: env.DATA_DIR || path.join(__dirname, "data"),
     leadsWebhookUrl: env.LEADS_WEBHOOK_URL || "",
     leadsWebhookSecret: env.LEADS_WEBHOOK_SECRET || "",
-    buyUrl: env.BUY_URL || "https://suryaairevops.gumroad.com/l/sfcopilot",
+    buyUrl: env.BUY_URL || "https://rzp.io/rzp/XQfaV5y4",
   };
 }
 
@@ -82,12 +82,6 @@ function createApp({ client, config = readConfig(), store }) {
     leadsWebhookSecret: config.leadsWebhookSecret,
   });
   const app = express();
-// 3-question free trial enforcement (IP-based)
-const trialCounts = new Map();
-const TRIAL_LIMIT = 3;
-function getClientIP(req) {
-  return (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress;
-}
 
   app.set("trust proxy", 1); // Railway sits behind one proxy; req.ip is the real visitor
   app.use(express.json({ limit: "20kb" }));
