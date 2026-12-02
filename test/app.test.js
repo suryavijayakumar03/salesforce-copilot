@@ -66,7 +66,7 @@ test("free sample needs a valid email", async () => {
 });
 
 test("free sample allows 3 questions, counts down, then stops without calling Claude", async () => {
-  const t = await start();
+  const t = await start({ freePerEmail: 3 });
   const ask = () => t.post("/api/ask", { question: "q", mode: "free", email: "Buyer@Example.com" });
   assert.equal((await ask()).body.freeRemaining, 2);
   assert.equal((await ask()).body.freeRemaining, 1);
@@ -247,4 +247,11 @@ test("answers are returned as plain text for the page to escape", async () => {
   assert.ok(html.includes("function esc("));
   assert.ok(html.includes("esc(text)"));
   t.close();
+});
+
+test("default free sample is 10 questions per email and buy link is Gumroad", () => {
+  const c = readConfig({});
+  assert.equal(c.freePerEmail, 10);
+  assert.equal(c.freePerIpPerDay, 10);
+  assert.ok(c.buyUrl.includes("gumroad.com"));
 });

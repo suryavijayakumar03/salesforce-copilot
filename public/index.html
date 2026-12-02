@@ -291,7 +291,7 @@
   </div>
 
   <div id="pane-free">
-    <p>Ask up to 3 Salesforce questions free. Enter your email to start.</p>
+    <p>Ask up to 10 Salesforce questions free. Enter your email to start.</p>
     <input type="email" id="email-input" placeholder="you@company.com" autocomplete="email" style="letter-spacing: normal;" onkeydown="if(event.key==='Enter') startFree()" />
     <button type="button" onclick="startFree()">Start free sample</button>
     <p class="fine">By continuing you agree to receive occasional emails from me about Salesforce admin tools. Unsubscribe any time.</p>
@@ -301,7 +301,7 @@
     <p>Enter the access password from your purchase.</p>
     <input type="password" id="pw-input" placeholder="Enter password" onkeydown="if(event.key==='Enter') unlock()" />
     <button type="button" onclick="unlock()">Unlock Access</button>
-    <p class="fine">Don't have a password? <a href="https://rzp.io/rzp/XQfaV5y4" target="_blank" rel="noopener">Get access here →</a></p>
+    <p class="fine">Don't have a password? <a href="https://suryaairevops.gumroad.com/l/sfcopilot" target="_blank" rel="noopener">Get lifetime access →</a></p>
   </div>
 
   <div id="gate-error"></div>
@@ -350,7 +350,7 @@ Example: Write a Flow that automatically sends an email when a Case is closed wi
 </div>
 
 <script>
-  const BUY_URL = "https://rzp.io/rzp/XQfaV5y4";
+  const BUY_URL = "https://suryaairevops.gumroad.com/l/sfcopilot";
   let session = null; // { mode: "free", email } or { mode: "paid", code }
 
   function esc(text) {
@@ -392,8 +392,8 @@ Example: Write a Flow that automatically sends an email when a Case is closed wi
     }
     const left = typeof remaining === "number"
       ? remaining + (remaining === 1 ? " free question left." : " free questions left.")
-      : "Free sample: up to 3 questions.";
-    banner.innerHTML = esc(left) + ' <a href="' + BUY_URL + '" target="_blank" rel="noopener">Get full access →</a>';
+      : "Free sample: up to 10 questions.";
+    banner.innerHTML = esc(left) + ' <a href="' + BUY_URL + '" target="_blank" rel="noopener">Get lifetime access →</a>';
     banner.style.display = "block";
   }
 

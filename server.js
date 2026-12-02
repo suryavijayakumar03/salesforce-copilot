@@ -39,17 +39,17 @@ function readConfig(env = process.env) {
   return {
     model: env.CLAUDE_MODEL || "claude-sonnet-4-6",
     paidCode: env.PAID_ACCESS_CODE || "",
-    freePerEmail: intFrom(env, "FREE_QUESTIONS_PER_EMAIL", 3),
-    freePerIpPerDay: intFrom(env, "FREE_PER_IP_PER_DAY", 5),
+    freePerEmail: intFrom(env, "FREE_QUESTIONS_PER_EMAIL", 10),
+    freePerIpPerDay: intFrom(env, "FREE_PER_IP_PER_DAY", 10),
     paidPerIpPerDay: intFrom(env, "PAID_PER_IP_PER_DAY", 30),
-    freeDailyLimit: intFrom(env, "FREE_DAILY_LIMIT", 100),
-    globalDailyLimit: intFrom(env, "GLOBAL_DAILY_LIMIT", 300),
+    freeDailyLimit: intFrom(env, "FREE_DAILY_LIMIT", 150),
+    globalDailyLimit: intFrom(env, "GLOBAL_DAILY_LIMIT", 400),
     maxQuestionChars: intFrom(env, "MAX_QUESTION_CHARS", 2000),
     failedCodesPerIpPerDay: intFrom(env, "FAILED_CODES_PER_IP_PER_DAY", 15),
     dataDir: env.DATA_DIR || path.join(__dirname, "data"),
     leadsWebhookUrl: env.LEADS_WEBHOOK_URL || "",
     leadsWebhookSecret: env.LEADS_WEBHOOK_SECRET || "",
-    buyUrl: env.BUY_URL || "https://rzp.io/rzp/XQfaV5y4",
+    buyUrl: env.BUY_URL || "https://suryaairevops.gumroad.com/l/sfcopilot",
   };
 }
 
