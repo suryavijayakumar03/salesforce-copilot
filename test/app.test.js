@@ -123,7 +123,7 @@ test("old hard-coded password no longer works and is not in the page", async () 
   const r = await t.post("/api/ask", { question: "q", mode: "paid", code: "sfadmin2024" });
   assert.equal(r.status, 401);
   const html = await (await fetch(t.base + "/")).text();
-  assert.ok(html.includes("Try the Copilot"));
+  assert.ok(html.includes("See it fix a real Flow error"));
   assert.ok(!html.includes("sfadmin2024"));
   assert.ok(!html.includes("correct-horse-battery"));
   t.close();

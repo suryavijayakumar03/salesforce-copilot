@@ -272,6 +272,24 @@
     #free-banner a { color: #0070d2; font-weight: 600; }
     .answer-content a { color: #0070d2; font-weight: 600; }
 
+    /* ── No-email demo on the gate ── */
+    #gate { max-width: 560px; margin: 40px auto; padding: 32px 28px; }
+    #demo { text-align: left; margin-bottom: 26px; }
+    #demo .demo-title { font-size: 17px; font-weight: 700; color: #111827; text-align: center; margin-bottom: 6px; }
+    #demo .demo-sub { text-align: center; font-size: 14px; color: #666; margin-bottom: 14px; }
+    #gate #demo-btn { background: linear-gradient(135deg, #16a34a, #15803d); margin-top: 0; }
+    #demo-body { display: none; margin-top: 16px; }
+    #demo .paste { font-family: Menlo, Consolas, monospace; font-size: 12px; line-height: 1.5; color: #a0283a;
+      background: #fff6f6; border: 1px solid #f0d2d6; border-radius: 10px; padding: 12px; white-space: pre-wrap; word-break: break-word; }
+    #demo .arrow { text-align: center; color: #0070d2; font-size: 13px; font-weight: 700; margin: 10px 0; }
+    #demo .fix { background: #f4fbf6; border: 1px solid #cfe8d9; border-radius: 10px; padding: 14px 16px; font-size: 14px; line-height: 1.55; color: #1d2b3f; }
+    #demo .fix h4 { font-size: 13px; color: #0070d2; margin: 12px 0 4px; text-transform: uppercase; letter-spacing: .04em; }
+    #demo .fix h4:first-child { margin-top: 0; }
+    #demo .fix ol { padding-left: 20px; margin: 0; }
+    #demo .fix code { font-family: Menlo, Consolas, monospace; font-size: 12px; background: #e9f2ff; color: #0b5cad; padding: 1px 5px; border-radius: 4px; }
+    #demo .next { margin-top: 14px; text-align: center; font-size: 15px; font-weight: 700; color: #111827; }
+    .gate-divider { border: 0; border-top: 1px solid #e6edf5; margin: 6px 0 22px; }
+
     /* ── Ask / Fix an error switch ── */
     .mode-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
     .mode-tab {
@@ -296,7 +314,41 @@
 
 <!-- ACCESS GATE -->
 <div id="gate">
-  <h2>⚡ Try the Copilot</h2>
+  <div id="demo">
+    <div class="demo-title">🧯 See it fix a real Flow error</div>
+    <div class="demo-sub">One tap. No email, no signup.</div>
+    <button type="button" id="demo-btn" onclick="showDemo()">▶ Show me the fix</button>
+    <div id="demo-body">
+      <div class="paste">An error occurred with your "Opportunity_Closed_Won_Handler" flow
+Error element Update_Account_Status (FlowRecordUpdate).
+FIELD_CUSTOM_VALIDATION_EXCEPTION: Industry is required before an Account can become a Customer.
+...
+UPDATE RECORDS: Update_Account_Status
+Id Equals {!$Record.AccountId}
+Type = Customer
+Result: Failed to update records</div>
+      <div class="arrow">↓ Copilot answer</div>
+      <div class="fix">
+        <h4>What failed</h4>
+        The <code>Update_Account_Status</code> Update Records element in <code>Opportunity_Closed_Won_Handler</code>. Error type: <code>FIELD_CUSTOM_VALIDATION_EXCEPTION</code>.
+        <h4>Why it failed</h4>
+        The flow sets the Account's <code>Type</code> to Customer, but a validation rule on Account blocks that unless <code>Industry</code> is filled in. This Account has no Industry, so the save is rejected and the whole flow stops.
+        <h4>How to fix it</h4>
+        <ol>
+          <li>Before <code>Update_Account_Status</code>, add a Get Records (or use <code>$Record.Account</code>) to read the Account's Industry.</li>
+          <li>Add a Decision: is Industry blank?</li>
+          <li>If blank, skip the update or set Industry first (if your process allows a default).</li>
+          <li>Only update Type = Customer on the "Industry is filled" path.</li>
+        </ol>
+        <h4>Stop it happening again</h4>
+        Add a Fault path on <code>Update_Account_Status</code> that emails the admin the error and shows users: "This Account needs an Industry before it can become a Customer."
+      </div>
+      <div class="next">👇 Now try your own error. 10 free.</div>
+    </div>
+  </div>
+  <hr class="gate-divider">
+
+  <h2>⚡ Try it on your own org's errors</h2>
   <div class="tabs">
     <button type="button" class="tab active" id="tab-free" onclick="showTab('free')">Free sample</button>
     <button type="button" class="tab" id="tab-paid" onclick="showTab('paid')">I have a password</button>
@@ -380,6 +432,11 @@ Example: Write a Flow that automatically sends an email when a Case is closed wi
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
+  }
+
+  function showDemo() {
+    document.getElementById("demo-body").style.display = "block";
+    document.getElementById("demo-btn").style.display = "none";
   }
 
   function showTab(which) {
