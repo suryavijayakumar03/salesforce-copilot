@@ -76,6 +76,7 @@ function readConfig(env = process.env) {
     paidCode: env.PAID_ACCESS_CODE || "",
     freePerEmail: intFrom(env, "FREE_QUESTIONS_PER_EMAIL", 10),
     freePerIpPerDay: intFrom(env, "FREE_PER_IP_PER_DAY", 10),
+    anonPerIpPerDay: intFrom(env, "ANON_PER_IP_PER_DAY", 2),
     paidPerIpPerDay: intFrom(env, "PAID_PER_IP_PER_DAY", 30),
     freeDailyLimit: intFrom(env, "FREE_DAILY_LIMIT", 150),
     globalDailyLimit: intFrom(env, "GLOBAL_DAILY_LIMIT", 400),
@@ -173,6 +174,8 @@ function createApp({ client, config = readConfig(), store }) {
     if (body.mode === "paid") {
       if (!checkPaidCode(req, res, body.code)) return;
       kind = "paid";
+    } else if (body.mode === "anon") {
+      kind = "anon";
     } else {
       email = normalizeEmail(body.email);
       if (!email) {
@@ -191,9 +194,9 @@ function createApp({ client, config = readConfig(), store }) {
     try {
       const isError = task === "error";
       const system = isError
-        ? kind === "free" ? ERROR_PROMPT + FREE_ERROR_ADDENDUM : ERROR_PROMPT
-        : kind === "free" ? SYSTEM_PROMPT + FREE_ADDENDUM : SYSTEM_PROMPT;
-      const maxTokens = isError ? (kind === "free" ? 1400 : 2500) : kind === "free" ? 900 : 2048;
+        ? kind !== "paid" ? ERROR_PROMPT + FREE_ERROR_ADDENDUM : ERROR_PROMPT
+        : kind !== "paid" ? SYSTEM_PROMPT + FREE_ADDENDUM : SYSTEM_PROMPT;
+      const maxTokens = isError ? (kind !== "paid" ? 1400 : 2500) : kind !== "paid" ? 900 : 2048;
       const content = isError ? "Here is the Salesforce error output:\n\n" + maskEmails(question) : question;
       const message = await client.messages.create({
         model: config.model,
@@ -207,6 +210,7 @@ function createApp({ client, config = readConfig(), store }) {
 
       const payload = { answer };
       if (kind === "free") payload.freeRemaining = usage.freeRemaining(email, config.freePerEmail);
+      if (kind === "anon") payload.anonRemaining = usage.anonRemaining(req.ip, config.anonPerIpPerDay);
       res.json(payload);
     } catch (error) {
       usage.release(reservation);

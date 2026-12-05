@@ -302,6 +302,24 @@
     #error-help .privacy { margin-top: 8px; padding: 8px 12px; background: #fff8e6; border: 1px solid #f3dfa6; border-radius: 8px; color: #6b5200; }
     #char-count { font-size: 12px; color: #888; text-align: right; margin-top: 4px; display: none; }
   </style>
+  <!-- Meta Pixel -->
+  <script>
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+  n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+  n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+  t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+  document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init', '2112919799618646');
+  fbq('track', 'PageView');
+  </script>
+  <!-- End Meta Pixel -->
+  <style>
+    #gate #anon-btn { background: linear-gradient(135deg, #16a34a, #15803d); }
+    .or-line { font-size: 13px; color: #8a96a8; margin: 18px 0 10px; }
+    .email-continue { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .email-continue input { flex: 1; min-width: 200px; padding: 10px 12px; border: 2px solid #e0e7ef; border-radius: 10px; font-size: 14px; }
+    .email-continue button { width: auto !important; padding: 10px 16px !important; margin: 0 !important; }
+  </style>
 </head>
 <body>
 
@@ -355,7 +373,9 @@ Result: Failed to update records</div>
   </div>
 
   <div id="pane-free">
-    <p>Ask up to 10 Salesforce questions free. Enter your email to start.</p>
+    <button type="button" id="anon-btn" onclick="startAnon()">⚡ Ask your first question now. No email.</button>
+    <p class="fine" style="margin-top:8px;">2 questions without email, then 10 more free with your email.</p>
+    <div class="or-line">or start with your email</div>
     <input type="email" id="email-input" placeholder="you@company.com" autocomplete="email" style="letter-spacing: normal;" onkeydown="if(event.key==='Enter') startFree()" />
     <button type="button" onclick="startFree()">Start free sample</button>
     <p class="fine">By continuing you agree to receive occasional emails from me about Salesforce admin tools. Unsubscribe any time.</p>
@@ -435,6 +455,7 @@ Example: Write a Flow that automatically sends an email when a Case is closed wi
   }
 
   function showDemo() {
+    track("trackCustom", "DemoView");
     document.getElementById("demo-body").style.display = "block";
     document.getElementById("demo-btn").style.display = "none";
   }
@@ -465,6 +486,11 @@ Example: Write a Flow that automatically sends an email when a Case is closed wi
 
   function updateBanner(remaining) {
     const banner = document.getElementById("free-banner");
+    if (session && session.mode === "anon") {
+      banner.innerHTML = 'Trying without email. <a href="' + BUY_URL + '" target="_blank" rel="noopener">Get lifetime access →</a>';
+      banner.style.display = "block";
+      return;
+    }
     if (!session || session.mode !== "free") {
       banner.style.display = "none";
       return;
@@ -509,6 +535,37 @@ Example: Write a Flow that automatically sends an email when a Case is closed wi
       showError("Network error. Please try again.");
     }
   }
+
+  function track(kind, name, params) {
+    try { if (typeof fbq === "function") fbq(kind, name, params || {}); } catch (e) {}
+  }
+
+  function startAnon() {
+    session = { mode: "anon" };
+    saveSession();
+    track("trackCustom", "StartNoEmail");
+    enterApp();
+  }
+
+  function continueWithEmail() {
+    const input = document.getElementById("continue-email");
+    const email = input ? input.value.trim() : "";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      if (input) input.style.borderColor = "#c62828";
+      return;
+    }
+    session = { mode: "free", email };
+    saveSession();
+    track("track", "CompleteRegistration");
+    updateBanner();
+    askCopilot();
+  }
+
+  // Buy clicks anywhere in the app
+  document.addEventListener("click", function (e) {
+    const a = e.target.closest && e.target.closest("a");
+    if (a && a.href && a.href.indexOf("gumroad.com") !== -1) track("track", "InitiateCheckout", { value: 3.99, currency: "USD" });
+  });
 
   function startFree() {
     const email = document.getElementById("email-input").value.trim();
@@ -648,6 +705,14 @@ Example: Write a Flow that automatically sends an email when a Case is closed wi
         showTab("paid");
       } else if (data.error) {
         answerContent.textContent = data.error;
+        if (data.code === "anon_limit") {
+          answerContent.textContent = "Nice! Enter your email to keep going. You get 10 more free questions.";
+          const row = document.createElement("div");
+          row.className = "email-continue";
+          row.innerHTML = '<input type="email" id="continue-email" placeholder="you@company.com" autocomplete="email">' +
+            '<button type="button" onclick="continueWithEmail()">Continue free →</button>';
+          answerContent.appendChild(row);
+        }
         if (data.code === "free_limit_reached") {
           updateBanner(0);
           answerContent.appendChild(document.createTextNode(" Get lifetime access: "));
@@ -662,6 +727,13 @@ Example: Write a Flow that automatically sends an email when a Case is closed wi
         answerContent.textContent = "Something went wrong. Please try again.";
       } else {
         answerContent.innerHTML = renderAnswer(data.answer);
+        // First real answer in this browser = a real trial. This is the Lead the ads optimise for.
+        try {
+          if (!localStorage.getItem("sfc_lead_sent")) {
+            track("track", "Lead", { content_name: task });
+            localStorage.setItem("sfc_lead_sent", "1");
+          }
+        } catch (e) { track("track", "Lead", { content_name: task }); }
         if (typeof data.freeRemaining === "number") updateBanner(data.freeRemaining);
       }
 

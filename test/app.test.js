@@ -285,3 +285,23 @@ test("error fixer has its own size limits and normal questions keep theirs", asy
 test("maskEmails hides addresses only", () => {
   assert.equal(maskEmails("Owner: a.b@x.io, Id 0015g00000ABC"), "Owner: [email], Id 0015g00000ABC");
 });
+
+test("anonymous mode allows 2 questions per network, then asks for an email", async () => {
+  const t = await start();
+  const ask = (ip) => t.post("/api/ask", { question: "q", mode: "anon" }, ip);
+  const a = await ask("5.5.5.5");
+  assert.equal(a.status, 200);
+  assert.equal(a.body.anonRemaining, 1);
+  assert.equal((await ask("5.5.5.5")).body.anonRemaining, 0);
+  const third = await ask("5.5.5.5");
+  assert.equal(third.status, 403);
+  assert.equal(third.body.code, "anon_limit");
+  assert.equal(t.client.calls.length, 2);
+  assert.match(t.client.calls[0].system, /free sample/);
+  assert.equal(t.client.calls[0].max_tokens, 900);
+  const other = await ask("6.6.6.6");
+  assert.equal(other.status, 200);
+  const withEmail = await t.post("/api/ask", { question: "q", mode: "free", email: "new@x.co" }, "5.5.5.5");
+  assert.equal(withEmail.status, 200);
+  t.close();
+});
