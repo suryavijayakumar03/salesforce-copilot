@@ -24,11 +24,21 @@ Your responses should:
 - Mention any gotchas or common mistakes
 - Be formatted with headers and code blocks for readability
 
-Always give production-ready answers that a Salesforce Admin can implement right away.`;
+Provide practical, implementation-oriented answers, but require the admin to validate suggestions in a sandbox and confirm current official documentation before production.`;
 
 const FREE_ADDENDUM = `
 
 This is a free sample answer. Keep it concise (under about 350 words), put the most useful fix first, and do not ask follow-up questions.`;
+
+const CURRENT_INFO_GUARDRAIL = `
+
+Accuracy guardrail for time-sensitive Salesforce information:
+- AI may be wrong, especially about current Salesforce policy, product lifecycle, enforcement, availability, or dates.
+- Do not invent retirement dates, enforcement dates, roadmap status, or other current-policy claims.
+- You cannot independently verify current policy because you have no live retrieval. Do not imply that you checked a source, and never invent citations, links, article numbers, or quotations.
+- Treat user-supplied documentation or excerpts as unverified material, qualify conclusions based on it, and direct the user to check current official Salesforce Help and release documentation themselves.
+- Direct the user to current official Salesforce Help and release documentation, and recommend validating changes in a sandbox before production.
+- Do not present this guidance as a permanent Salesforce policy; policies and documentation can change.`;
 
 const ERROR_PROMPT = `You are the Salesforce Error Fixer: a senior Salesforce Admin with 10+ years of experience who reads Salesforce error output and finds the fix.
 
@@ -194,8 +204,8 @@ function createApp({ client, config = readConfig(), store }) {
     try {
       const isError = task === "error";
       const system = isError
-        ? kind !== "paid" ? ERROR_PROMPT + FREE_ERROR_ADDENDUM : ERROR_PROMPT
-        : kind !== "paid" ? SYSTEM_PROMPT + FREE_ADDENDUM : SYSTEM_PROMPT;
+        ? (kind !== "paid" ? ERROR_PROMPT + FREE_ERROR_ADDENDUM : ERROR_PROMPT) + CURRENT_INFO_GUARDRAIL
+        : (kind !== "paid" ? SYSTEM_PROMPT + FREE_ADDENDUM : SYSTEM_PROMPT) + CURRENT_INFO_GUARDRAIL;
       const maxTokens = isError ? (kind !== "paid" ? 1400 : 2500) : kind !== "paid" ? 900 : 2048;
       const content = isError ? "Here is the Salesforce error output:\n\n" + maskEmails(question) : question;
       const message = await client.messages.create({

@@ -141,6 +141,28 @@ test("free answers are shorter than paid answers", async () => {
   t.close();
 });
 
+test("all four answer modes receive time-sensitive accuracy guardrails", async () => {
+  const t = await start();
+  await t.post("/api/ask", { question: "What is the current Salesforce policy?", mode: "free", email: "free-normal@a.co" });
+  await t.post("/api/ask", { question: "Current policy error output", task: "error", mode: "free", email: "free-error@a.co" });
+  await t.post("/api/ask", { question: "What is the current Salesforce policy?", mode: "paid", code: "correct-horse-battery" });
+  await t.post("/api/ask", { question: "Current policy error output", task: "error", mode: "paid", code: "correct-horse-battery" });
+  assert.equal(t.client.calls.length, 4);
+  for (const call of t.client.calls) {
+    assert.match(call.system, /AI may be wrong/);
+    assert.match(call.system, /Do not invent retirement dates/);
+    assert.match(call.system, /current official Salesforce Help/);
+    assert.match(call.system, /sandbox/);
+    assert.match(call.system, /sandbox before production/);
+    assert.match(call.system, /qualify conclusions/);
+    assert.match(call.system, /cannot independently verify current policy/);
+    assert.match(call.system, /never invent citations/);
+    assert.match(call.system, /user-supplied documentation/);
+    assert.doesNotMatch(call.system, /production-ready answers.*implement right away/);
+  }
+  t.close();
+});
+
 test("email aliases share one free allowance", async () => {
   assert.equal(normalizeEmail("Jane.Doe+promo@Gmail.com"), "janedoe@gmail.com");
   assert.equal(normalizeEmail("jane.doe@googlemail.com"), "janedoe@gmail.com");
@@ -297,6 +319,9 @@ test("answers are returned as plain text for the page to escape", async () => {
   const html = await (await fetch(t.base + "/")).text();
   assert.ok(html.includes("function esc("));
   assert.ok(html.includes("esc(text)"));
+  assert.match(html, /AI may be wrong, especially about current Salesforce policies and dates/);
+  assert.match(html, /https:\/\/help\.salesforce\.com\/s\//);
+  assert.match(html, /validate suggestions in a sandbox before production/);
   t.close();
 });
 
