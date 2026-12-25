@@ -325,6 +325,11 @@ test("answers are returned as plain text for the page to escape", async () => {
   assert.ok(html.includes('Inputs are sent to Claude AI. Do not paste confidential org data, personal information, or credentials.'));
   assert.ok(!html.includes('nothing you paste is stored'));
   assert.ok(!html.includes('Email addresses are masked automatically'));
+  assert.ok(html.includes("Get AI guidance on what may have failed and possible next steps."));
+  assert.equal((html.match(/Get guidance/g) || []).length, 2);
+  assert.ok(!html.includes("You'll get what failed, why, the exact fix"));
+  assert.ok(html.includes("See example guidance for a Flow error"));
+  assert.ok(html.includes("Show me the example"));
   t.close();
 });
 

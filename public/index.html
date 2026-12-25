@@ -340,9 +340,9 @@
 <!-- ACCESS GATE -->
 <div id="gate">
   <div id="demo">
-    <div class="demo-title">🧯 See it fix a real Flow error</div>
+    <div class="demo-title">🧯 See example guidance for a Flow error</div>
     <div class="demo-sub">One tap. No email, no signup.</div>
-    <button type="button" id="demo-btn" onclick="showDemo()">▶ Show me the fix</button>
+    <button type="button" id="demo-btn" onclick="showDemo()">▶ Show me the example</button>
     <div id="demo-body">
       <div class="paste">An error occurred with your "Opportunity_Closed_Won_Handler" flow
 Error element Update_Account_Status (FlowRecordUpdate).
@@ -408,7 +408,7 @@ Result: Failed to update records</div>
         <button type="button" class="mode-tab" id="mode-error" onclick="setTask('error')">🧯 Fix an error<span class="new">NEW</span></button>
       </div>
       <div id="error-help">
-        Paste a <strong>Flow error email</strong>, Apex exception, validation or deployment error, or a debug log. You'll get what failed, why, the exact fix and a fault path to add.
+        Paste a <strong>Flow error email</strong>, Apex exception, validation or deployment error, or a debug log. Get AI guidance on what may have failed and possible next steps.
         <div style="margin-top:10px;"><span class="chip" onclick="loadSampleError()">Try a sample error</span></div>
         <div class="privacy">🔒 Inputs are sent to Claude AI. Do not paste confidential org data, personal information, or credentials.</div>
       </div>
@@ -640,7 +640,7 @@ Example: Write a Flow that automatically sends an email when a Case is closed wi
     box.placeholder = isError ? ERROR_PLACEHOLDER : QUESTION_PLACEHOLDER;
     if (!isError && box.value === SAMPLE_ERROR) box.value = "";
     box.style.minHeight = isError ? "220px" : "";
-    document.getElementById("btn").innerHTML = isError ? "🧯 Find the fix" : "⚡ Ask Copilot";
+    document.getElementById("btn").innerHTML = isError ? "🧯 Get guidance" : "⚡ Ask Copilot";
     updateCount();
   }
 
@@ -747,7 +747,7 @@ Example: Write a Flow that automatically sends an email when a Case is closed wi
 
     loading.classList.remove("visible");
     btn.disabled = false;
-    btn.innerHTML = task === "error" ? "🧯 Find the fix" : "⚡ Ask Copilot";
+    btn.innerHTML = task === "error" ? "🧯 Get guidance" : "⚡ Ask Copilot";
   }
 
   document.getElementById("question").addEventListener("keydown", (e) => {
