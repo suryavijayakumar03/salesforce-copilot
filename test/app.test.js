@@ -322,6 +322,9 @@ test("answers are returned as plain text for the page to escape", async () => {
   assert.match(html, /AI may be wrong, especially about current Salesforce policies and dates/);
   assert.match(html, /https:\/\/help\.salesforce\.com\/s\//);
   assert.match(html, /validate suggestions in a sandbox before production/);
+  assert.ok(html.includes('Inputs are sent to Claude AI. Do not paste confidential org data, personal information, or credentials.'));
+  assert.ok(!html.includes('nothing you paste is stored'));
+  assert.ok(!html.includes('Email addresses are masked automatically'));
   t.close();
 });
 
