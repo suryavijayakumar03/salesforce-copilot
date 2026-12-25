@@ -6,6 +6,57 @@ const path = require("path");
 
 const { createApp, readConfig, normalizeEmail, maskEmails } = require("../server");
 const { UsageStore } = require("../lib/usage-store");
+const { renderMarkdown } = require("../public/markdown.js");
+
+test("local Markdown renderer makes tables, code and prose legible safely", () => {
+  const html = renderMarkdown("# Title\n\nA paragraph.\n\n- one\n- two\n\n> quoted\n\n| Name | Value |\n| --- | --- |\n| A | `x` |\n\n```apex\nSystem.debug('<keep>');\n```");
+  assert.match(html, /<h1>Title<\/h1>/);
+  assert.match(html, /<table>[\s\S]*<th scope="col">Name<\/th>[\s\S]*<td><code>x<\/code><\/td>/);
+  assert.match(html, /<blockquote>quoted<\/blockquote>/);
+  assert.match(html, /System\.debug\(&#39;&lt;keep&gt;&#39;\);/);
+});
+
+test("Markdown renderer rejects hostile HTML, unsafe URLs and remote images", () => {
+  const html = renderMarkdown('<script>alert(1)</script> [bad](javascript:alert(1)) ![avatar](https://evil.test/a.png)');
+  assert.doesNotMatch(html, /<script|javascript:|<img/i);
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.match(html, /bad/);
+  assert.match(html, /avatar/);
+});
+
+test("plain text remains readable and escaped", () => {
+  assert.equal(renderMarkdown("hello & goodbye"), "<p>hello &amp; goodbye</p>");
+});
+
+test("renderer creates real accessible table structure, including blank lines and long tables", () => {
+  const rows = Array.from({ length: 40 }, (_, n) => `| Row ${n} | Value ${n} |`).join("\n");
+  const html = renderMarkdown(`\n\n| Name | Value |\n| :--- | ---: |\n${rows}\n\n| Solo |\n| --- |\n| Cell |\n`);
+  assert.equal((html.match(/<table>/g) || []).length, 2);
+  assert.equal((html.match(/<tbody>/g) || []).length, 2);
+  assert.equal((html.match(/<tr>/g) || []).length, 43);
+  assert.match(html, /<th scope="col">Name<\/th>/);
+  assert.match(html, /<th scope="col">Solo<\/th>[\s\S]*<td>Cell<\/td>/);
+  assert.doesNotMatch(html, /^\s*<br>/);
+});
+
+test("renderer preserves fenced code exactly and escapes raw HTML", () => {
+  const code = "  if (x < 2) {\n\treturn \"&\";\n  }";
+  const html = renderMarkdown(`<div>nope</div>\n\n\`\`\`js\n${code}\n\`\`\``);
+  assert.match(html, /&lt;div&gt;nope&lt;\/div&gt;/);
+  assert.match(html, /data-language="js"/);
+  assert.match(html, /  if \(x &lt; 2\) \{\n\treturn &quot;&amp;&quot;;\n  \}/);
+});
+
+test("renderer handles malformed or encoded unsafe URLs, images and ordinary links", () => {
+  const html = renderMarkdown("[safe](https://example.test/docs?q=1&x=2) [encoded](https://example.test/a%2Fb?q=one%26two) [secure](http://example.test) [mail](mailto:admin@example.test) [relative](/docs) [protocol-relative](//example.test/docs) [bad](javascript%3Aalert(1)) [broken](http://[) ![photo](https://example.test/photo.png)");
+  assert.match(html, /href="https:\/\/example\.test\/docs\?q=1&amp;x=2"/);
+  assert.match(html, /href="https:\/\/example\.test\/a%2Fb\?q=one%26two"/);
+  assert.match(html, /href="http:\/\/example\.test\/"/);
+  assert.match(html, /href="mailto:admin@example\.test"/);
+  assert.doesNotMatch(html, /javascript|<img|photo\.png/i);
+  assert.equal((html.match(/<a href=/g) || []).length, 4);
+  assert.match(html, /relative protocol-relative bad\) broken photo/);
+});
 
 function makeClient({ fail = false } = {}) {
   const calls = [];

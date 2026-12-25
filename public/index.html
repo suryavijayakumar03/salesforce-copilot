@@ -197,8 +197,15 @@
       font-size: 15px;
       line-height: 1.7;
       color: #2c2c2c;
-      white-space: pre-wrap;
     }
+
+    .answer-content h1, .answer-content h2, .answer-content h3, .answer-content h4 { margin: 20px 0 8px; color: #17324d; line-height: 1.25; }
+    .answer-content h1 { font-size: 24px; } .answer-content h2 { font-size: 20px; } .answer-content h3 { font-size: 17px; }
+    .answer-content p { margin: 0 0 14px; } .answer-content ul, .answer-content ol { margin: 0 0 16px 24px; }
+    .answer-content blockquote { margin: 14px 0; padding: 10px 16px; border-left: 4px solid #8bc8ed; background: #f4f9fd; color: #405468; }
+    .answer-content .table-wrap { overflow-x: auto; margin: 16px 0; } .answer-content table { border-collapse: collapse; min-width: 100%; }
+    .answer-content th, .answer-content td { border: 1px solid #d9e3ed; padding: 8px 10px; text-align: left; vertical-align: top; }
+    .answer-content th { background: #eef5fb; font-weight: 700; }
 
     .answer-content code {
       background: #f4f7fb;
@@ -419,6 +426,7 @@ Result: Failed to update records</div>
       <textarea id="question" placeholder="Describe your Salesforce problem or ask anything...
 
 Example: Write a Flow that automatically sends an email when a Case is closed without a resolution."></textarea>
+      <p class="privacy" style="margin-top:10px;">Reminder: don’t paste confidential org data, personal information, or credentials. Test suggestions in a sandbox first.</p>
       <div id="char-count"></div>
 
       <button onclick="askCopilot()" id="btn">
@@ -443,6 +451,7 @@ Example: Write a Flow that automatically sends an email when a Case is closed wi
   </div>
 </div>
 
+<script src="/markdown.js"></script>
 <script>
   const BUY_URL = "https://suryaairevops.gumroad.com/l/sfcopilot";
   let session = null; // { mode: "free", email } or { mode: "paid", code }
@@ -659,14 +668,7 @@ Example: Write a Flow that automatically sends an email when a Case is closed wi
   }
 
   function renderAnswer(text) {
-    return esc(text)
-      .replace(/```(\w+)?\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>')
-      .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-      .replace(/^## (.+)$/gm, '<h3 style="margin:20px 0 8px;color:#0070d2;">$1</h3>')
-      .replace(/^### (.+)$/gm, '<h4 style="margin:16px 0 6px;">$1</h4>')
-      .replace(/^- (.+)$/gm, '• $1')
-      .replace(/\n/g, '<br>');
+    return renderMarkdown(text);
   }
 
   async function askCopilot() {
